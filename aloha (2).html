@@ -1,0 +1,258 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ALOHA Mobile App</title>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+<style>
+
+/* 🌙 FONDO TIPO APP ANDROID */
+body{
+margin:0;
+font-family:system-ui, Arial;
+background:linear-gradient(135deg,#0f172a,#1e293b);
+color:white;
+}
+
+/* 📱 APP CONTAINER */
+.app{
+max-width:500px;
+margin:auto;
+padding:15px;
+}
+
+/* 🔝 HEADER APP */
+.header{
+text-align:center;
+padding:15px;
+font-size:20px;
+font-weight:bold;
+color:#38bdf8;
+}
+
+/* 📡 NODOS */
+.nodos{
+display:flex;
+justify-content:space-around;
+margin-top:20px;
+}
+
+.nodo{
+width:80px;
+height:80px;
+border-radius:50%;
+background:#334155;
+display:flex;
+align-items:center;
+justify-content:center;
+font-size:30px;
+transition:0.3s;
+box-shadow:0 0 15px rgba(0,0,0,0.4);
+}
+
+.transmitiendo{background:#2563eb; transform:scale(1.1);}
+.exito{background:#16a34a;}
+.colision{background:#dc2626;}
+
+/* 📊 PANEL ESTADO */
+.panel{
+display:grid;
+grid-template-columns:repeat(2,1fr);
+gap:10px;
+margin-top:20px;
+}
+
+.card{
+background:rgba(255,255,255,0.08);
+padding:12px;
+border-radius:12px;
+text-align:center;
+backdrop-filter:blur(10px);
+}
+
+.card h2{
+margin:0;
+color:#38bdf8;
+}
+
+/* 🎮 BOTONES APP */
+.buttons{
+display:flex;
+justify-content:space-between;
+margin-top:20px;
+gap:8px;
+}
+
+button{
+flex:1;
+padding:10px;
+border:none;
+border-radius:10px;
+font-weight:bold;
+cursor:pointer;
+}
+
+.start{background:#2563eb;color:white;}
+.pause{background:#f59e0b;}
+.reset{background:#ef4444;}
+
+/* 📜 LOGS */
+.logs{
+margin-top:15px;
+background:rgba(0,0,0,0.4);
+padding:10px;
+border-radius:10px;
+height:150px;
+overflow-y:auto;
+font-size:12px;
+}
+
+/* 📈 CANVAS */
+canvas{
+margin-top:15px;
+background:white;
+border-radius:10px;
+}
+
+</style>
+</head>
+
+<body>
+
+<div class="app">
+
+<div class="header">📡 ALOHA MOBILE SIMULATOR</div>
+
+<div class="nodos">
+<div class="nodo" id="A">💻</div>
+<div class="nodo" id="B">💻</div>
+<div class="nodo" id="C">💻</div>
+</div>
+
+<div class="panel">
+
+<div class="card">
+<h2 id="ok">0</h2>
+<p>Éxitos</p>
+</div>
+
+<div class="card">
+<h2 id="col">0</h2>
+<p>Colisiones</p>
+</div>
+
+<div class="card">
+<h2 id="lib">0</h2>
+<p>Libres</p>
+</div>
+
+<div class="card">
+<h2 id="ef">0%</h2>
+<p>Eficiencia</p>
+</div>
+
+</div>
+
+<div class="buttons">
+<button class="start" onclick="iniciar()">▶ Start</button>
+<button class="pause" onclick="togglePause()">⏸ Pause</button>
+<button class="reset" onclick="location.reload()">🔄 Reset</button>
+</div>
+
+<div class="logs" id="logs"></div>
+
+<canvas id="grafico" height="200"></canvas>
+
+</div>
+
+<script>
+let ok=0,col=0,lib=0,slot=0;
+let pausa=false;
+let intervalo=null;
+
+const ctx=document.getElementById("grafico");
+
+const grafico=new Chart(ctx,{
+type:'line',
+data:{
+labels:[],
+datasets:[
+{label:'OK',data:[],borderColor:'green'},
+{label:'COL',data:[],borderColor:'red'},
+{label:'LIB',data:[],borderColor:'orange'}
+]
+}
+});
+
+function reset(){
+["A","B","C"].forEach(id=>{
+document.getElementById(id).className="nodo";
+});
+}
+
+function iniciar(){
+if(intervalo) return;
+
+intervalo=setInterval(()=>{
+
+if(pausa) return;
+
+slot++;
+if(slot>20){clearInterval(intervalo);return;}
+
+reset();
+
+let activos=[];
+
+["A","B","C"].forEach(id=>{
+if(Math.random()<0.5){
+activos.push(id);
+document.getElementById(id).classList.add("transmitiendo");
+}
+});
+
+let log=document.getElementById("logs");
+
+if(activos.length===0){
+lib++;
+log.innerHTML+=`<p>Slot ${slot}: Canal libre</p>`;
+}
+else if(activos.length===1){
+ok++;
+document.getElementById(activos[0]).classList.add("exito");
+log.innerHTML+=`<p>Slot ${slot}: Éxito ${activos[0]}</p>`;
+}
+else{
+col++;
+activos.forEach(id=>document.getElementById(id).classList.add("colision"));
+log.innerHTML+=`<p>Slot ${slot}: Colisión</p>`;
+}
+
+document.getElementById("ok").innerText=ok;
+document.getElementById("col").innerText=col;
+document.getElementById("lib").innerText=lib;
+
+let ef=((ok/slot)*100).toFixed(1);
+document.getElementById("ef").innerText=ef+"%";
+
+grafico.data.labels.push(slot);
+grafico.data.datasets[0].data.push(ok);
+grafico.data.datasets[1].data.push(col);
+grafico.data.datasets[2].data.push(lib);
+grafico.update();
+
+log.scrollTop=log.scrollHeight;
+
+},1200);
+}
+
+function togglePause(){
+pausa=!pausa;
+}
+</script>
+
+</body>
+</html>
